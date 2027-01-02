@@ -22,9 +22,9 @@ stopped drawing.
 
 Capitals are placed by hand in sources/features/mark_greek.fea, as is the
 ypogegrammeni -- a below-mark needs no clearance from the bar above, so there is
-nothing face-specific to derive. Both live there, not here. The clearance tables
-below pair with the grk_caps_room allowances in that file and only make sense
-read together; see the note above CAPITAL_PAIR.
+nothing face-specific to derive. Both live there, not here. The room a capital
+makes for those marks is worked out here, from the anchors that file sets; see
+CAPITAL_ROOM and _capital_room.
 
 Two cautions when adding to this file:
 
@@ -39,9 +39,13 @@ Two cautions when adding to this file:
     units off centre on Serif Italic. See _letter_shift.
 """
 
+import io
+import math
 import re
 import unicodedata
 
+from fontTools.feaLib import ast
+from fontTools.feaLib.parser import Parser
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 
 import greek_cluster
@@ -106,10 +110,10 @@ BARRED = {
 # shift, because it shares a lookup with the derived one and first match wins --
 # split across two lookups they would both fire and both shift.
 #
-# Every table below pairs with an allowance in grk_caps_room: that rule shifts
-# the letter right and the mark travels with it, so the pull-back here is what
-# decides where the mark ends up relative to the letter. Change one without the
-# other and the space opens in front of the letter instead of beside it.
+# These tables decide where a mark ends up relative to its own letter. The space
+# in front of the pair is made by CAPITAL_ROOM, which shifts the letter right and
+# takes the mark with it. Moving a mark further out here makes _capital_room open
+# that much more space by itself.
 #
 # The iota figures carry 40 units beyond what clearance alone asks for. Iota is
 # the narrowest capital, so a mark hung beside it lands nearer the letter than
@@ -119,11 +123,8 @@ BARRED = {
 CAPITAL_PAIR = {
     "Alpha": -125, "uni1FB9": -125, "uni1FB8": -125,
     "Iota": -212, "uni1FD9": -212, "uni1FD8": -212, "Iotadieresis": -212,
-    "Upsilon": -207, "uni1FE9": -207, "uni1FE8": -207, "Upsilondieresis": -207,
 }
-CAPITAL_PAIR_VARIA = {"Upsilon": -223, "uni1FE9": -223, "uni1FE8": -223,
-                      "Upsilondieresis": -223,
-                      "Iota": -212, "uni1FD9": -212, "uni1FD8": -212,
+CAPITAL_PAIR_VARIA = {"Iota": -212, "uni1FD9": -212, "uni1FD8": -212,
                       "Iotadieresis": -212,
                       "Alpha": -150, "uni1FB9": -150, "uni1FB8": -150}
 
@@ -135,45 +136,29 @@ CAPITAL_PAIR_VARIA = {"Upsilon": -223, "uni1FE9": -223, "uni1FE8": -223,
 # Alpha is absent: its arm falls away from the mark rather than toward it.
 CAPITAL_PSILI = {
     "Iota": -54, "uni1FD9": -54, "uni1FD8": -54, "Iotadieresis": -54,
-    "Upsilon": -95, "uni1FE9": -95, "uni1FE8": -95, "Upsilondieresis": -95,
 }
 
-# Same for a bare accent, which is wider and steeper than either breathing and
-# widens further in the bold faces, so no single figure equalises every face --
-# these clear the tightest one. The iota values carry the extra 40 as well.
-CAPITAL_ACCENT = {
-    "Iota": -75, "uni1FD9": -75, "uni1FD8": -75, "Iotadieresis": -75,
-    "Upsilon": -90, "uni1FE9": -90, "uni1FE8": -90, "Upsilondieresis": -90,
-}
-
-# Overrides CAPITAL_ACCENT for the oxia only. This is about direction, not fit:
-# the acute leans up and to the right, so the further left it hangs the more it
-# reads as pointing away from the letter, and the dots overhead leave nothing
-# for the eye to connect it back to. The varia leans the other way and wants the
-# ordinary figure, which is why this is keyed on the role rather than being a
-# smaller number in the table above.
-CAPITAL_ACCENT_OXIA = {
-    "Upsilondieresis": -55,
-}
-
-# A perispomeni with no breathing under it -- the widest mark that hangs off a
-# capital, 260 units against a breathing's 113. Unicode only ever encoded one on
-# a capital paired with a breathing, so the font had no precedent for it alone.
-CAPITAL_PERISPOMENI_SOLO = {
-    "Iota": -127, "uni1FD9": -127, "uni1FD8": -127, "Iotadieresis": -127,
-    "Upsilon": -122, "uni1FE9": -122, "uni1FE8": -122, "Upsilondieresis": -122,
-    # Alpha is here although its arm falls away from the mark, because on the
-    # barred forms the mark sits 50 units lower -- the bar takes the space above
-    # -- and by that height the diagonal has spread under it. Contact begins at
-    # 5 units; the rest is clearance. Bare Alpha does not need it and gets it
-    # anyway, since the room rule keys on @GRK_CAPS_A and cannot tell the three
-    # apart; that also keeps a perispomeni in one place whether or not the
-    # letter carries a bar.
-    #
-    # Only rasterising finds this. Sampling contour points reports Alpha clear,
-    # because the contact is with a diagonal edge and falls between the points.
-    "Alpha": -45, "uni1FB9": -45, "uni1FB8": -45,
-}
+# A mark standing alone beside a capital -- an accent or a perispomeni with no
+# breathing in front of it -- is the one kind that turns up in the middle of a
+# word, so it has a letter on both sides and has to look as if it belongs to the
+# right one. Both gaps are therefore measured, face by face, and the only thing
+# set here is how big they are: closer to its own letter than to anything that
+# can come before it, by enough to see.
+#
+# The first is what the faces do themselves. U+0389, eta with a tonos, leaves 31
+# units in Serif Regular and between 21 and 47 in the rest of the serif faces.
+#
+# These were typed-in distances once, and that is what went wrong with them: one
+# figure put a perispomeni 77 units from its iota in Serif Regular and 185 in
+# Bold Italic, by which point it was hugging the tau in front instead.
+#
+# Upsilon's breathings are measured the same way, and no other capital's. Every
+# other vowel has its breathings built in, and where a bar keeps one from being
+# used the cluster starts a word. Upsilon has no smooth breathing in Unicode, and
+# it is the second half of a diphthong as often as not, which is where the
+# breathing goes: the word for "not" is omicron, psili, upsilon.
+GAP_TO_OWN = 35
+GAP_TO_PREVIOUS = 60
 
 # A perispomeni stacked on a breathing, over a capital that also carries a bar --
 # the one cluster tall enough to reach the macron. The breathing sits beside the
@@ -184,13 +169,53 @@ CAPITAL_PERISPOMENI_SOLO = {
 #
 # Deliberately not CAPITAL_PAIR's numbers, though the problem looks the same:
 # that table clears an accent sitting BESIDE a breathing, a wider cluster and a
-# different measurement. Upsilon wants 96 units here against 207 there. Set so
-# the tightest face clears with 20 of gap, which costs the loosest about 15.
+# different measurement. Set so the tightest face clears with 20 of gap, which
+# costs the loosest about 15.
 CAPITAL_PERISPOMENI = {
     "uni1FB9": -132, "uni1FB8": -117,
     "uni1FD9": -227, "uni1FD8": -211,
-    "uni1FE9": -116, "uni1FE8": -108,
 }
+
+# The least room each capital makes for the breathings hung on its left: (shift,
+# advance) per cluster, where the shift moves the letter right and the advance
+# grows to match. Rows are tested in this order, so the clusters come before the
+# single marks they start with.
+#
+# These are the figures that clear the capital's OWN ink, set by eye against the
+# letter's shape, and are only the floor: _capital_room widens each one per face
+# until the marks also stay inside the space this capital takes up. A mark with
+# no breathing is not here, because both sides of it are measured instead.
+#
+# The iota figures carry the same 40 units described above CAPITAL_PAIR. Alpha
+# is absent: its breathings sit above its arm.
+CAPITAL_ROOM = {
+    ("breathing", "accent"): {"Iota": (280, 276), "Rho": (104, 78)},
+    ("breathing", "perispomeni"): {"Iota": (139, 135), "Rho": (104, 78)},
+    ("psili",): {"Iota": (139, 135), "Rho": (104, 78)},
+    ("dasia",): {"Iota": (125, 121), "Rho": (104, 78)},
+    ("macron",): {"Iota": (125, 121), "Upsilon": (160, 160), "Rho": (104, 78)},
+}
+
+# The bare letter inside each capital that carries something which leaves the
+# space beside it alone: a bar, a dialytika or an adscript iota.
+LETTER_OF = {
+    "uni1FB9": "Alpha", "uni1FB8": "Alpha", "uni1FBC": "Alpha",
+    "uni1FD9": "Iota", "uni1FD8": "Iota", "Iotadieresis": "Iota",
+    "uni1FE9": "Upsilon", "uni1FE8": "Upsilon", "Upsilondieresis": "Upsilon",
+    "uni1FCC": "Eta", "uni1FFC": "uni03A9",
+}
+
+# The face's own opinion about how far left a capital's marks may reach. U+1F38
+# is the narrowest capital with a breathing drawn beside it, and its designer
+# moved the letter over until the breathing sat where it should.
+CAPITAL_ROOM_REF = "uni1F38"
+
+# The capitals that can come before one, by codepoint: alpha to omega, less psi.
+# Sans Bold ships Psi with Sans Regular's advance, so its ink runs 58 units out
+# of its own space, and measuring against it would loosen every accented capital
+# in the face to make up for one wrong sidebearing. Only the general case reads
+# this: a mark known to follow psi is measured against psi.
+CAPITALS_BEFORE = [cp for cp in range(0x0391, 0x03AA) if cp not in (0x03A2, 0x03A8)]
 
 # Precomposed dialytika stacks, to read that convention off the face itself.
 DIALYTIKA_REFS = {"oxia": "uni1FD3", "varia": "uni1FD2", "perispomeni": "uni1FD7"}
@@ -518,7 +543,7 @@ def _composed_names(font):
         yield name, bare
 
 
-def _composed_capitals(font, hand, marks, ink, cls):
+def _composed_capitals(font, hand, hung_by, marks, ink, cls):
     """Base anchors for the capitals normalisation has already composed.
 
     NFC folds a capital and its first mark into one glyph before the second mark
@@ -535,6 +560,7 @@ def _composed_capitals(font, hand, marks, ink, cls):
     if not (hand["above"] or hand["below"]):
         return []
     rows = []
+    built_in = _capitals(font)
     for name, bare in _composed_names(font):
         shift = _letter_shift(font, name, bare)
         if shift is None:
@@ -581,9 +607,18 @@ def _composed_capitals(font, hand, marks, ink, cls):
             for n in sorted(marks):
                 if MARKS[n] == "dialytika":
                     continue            # placed over the letter, above
+                # The hand-set anchor is for a mark held by its attach point in
+                # mark_greek.fea, and here it is held by the bottom centre of
+                # its ink. Used as it stands it put the mark on U+1FCC 113 units
+                # above where the same mark sits on a plain eta. That height is
+                # right when a breathing or an accent is what was folded in: it
+                # is already beside the letter, and this one has to go over it.
+                x, y = _cx(ink[n]), ink[n][1]
+                if not built_in[name][1] & LEFT_BUILT_IN:
+                    x, y = hung_by.get(MARKS[n], (x, y))
                 rows.append("    pos base %-16s <anchor %5d %5d> mark %s;"
-                            % (name, round(above[0] + shift[0]),
-                               round(above[1] + shift[1]), cls[n]))
+                            % (name, round(above[0] + shift[0] - x + _cx(ink[n])),
+                               round(above[1] + shift[1] - y + ink[n][1]), cls[n]))
 
         # The only below-mark is the ypogegrammeni, which this module does not
         # own -- it has no clearance to derive, so mark_greek.fea keeps both its
@@ -982,7 +1017,7 @@ def _adscript(font, cls):
             anchors, room)
 
 
-def _pair_shifts(font, marks, ink):
+def _pair_shifts(font, marks, ink, fea):
     """Every context in which a mark has to move sideways from its own anchor.
 
     Returns (backtrack, mark, dx, lookahead) tuples in the order they must be
@@ -994,7 +1029,7 @@ def _pair_shifts(font, marks, ink):
     direct way to say it and does not work: luaotfload's node renderer, the
     default for LuaLaTeX, silently drops a chained contextual GPOS adjustment
     when the target is a mark. It applies the same construct on a base glyph
-    (grk_caps_room in mark_greek.fea still relies on that), and it applies
+    (grkgen_caps_room still relies on that), and it applies
     chained contextual GSUB on marks, so what is left is to say it as a
     substitution: swap the mark for a variant drawn dx to the left and let plain
     mark-to-base put it there. See the note above generate() for the numbers.
@@ -1002,8 +1037,14 @@ def _pair_shifts(font, marks, ink):
     out = []
 
     def rule(back, mark, dx, ahead):
-        out.append((tuple(back), mark, int(round(dx)), tuple(ahead)))
+        if round(dx):
+            out.append((tuple(back), mark, int(round(dx)), tuple(ahead)))
 
+    own = _beside_own(font, fea)
+    for cap in sorted(own):
+        for glyphs, dx in sorted(own[cap].items()):
+            if len(glyphs) == 2:
+                rule([cap], glyphs[0], dx, [glyphs[1]])
     for cap, dx in sorted(CAPITAL_PAIR.items()):
         if cap not in font:
             continue
@@ -1028,21 +1069,18 @@ def _pair_shifts(font, marks, ink):
                 if per in marks:
                     rule([cap], br, dx, [per])
 
-    # An accent after a dialytika. Three glyphs, so it has to be written
-    # separately from the two-glyph rule further down -- and it pairs with a
-    # matching three-glyph allowance in grk_caps_room, because the shift there
-    # moves the letter and the mark together and only this pulls the mark back.
-    for cap, dx in sorted(CAPITAL_ACCENT.items()):
-        if cap not in font:
-            continue
+    # A lone mark after a dialytika. Three glyphs, so it has to be written
+    # separately from the two-glyph rule further down. The dots are part of what
+    # it has to stand clear of, and the face's own composed letter has them.
+    for cap in sorted(own):
+        dotted = {"Iota": "Iotadieresis",
+                  "Upsilon": "Upsilondieresis"}.get(LETTER_OF.get(cap, cap))
         for dial in ("uni0308", CAPITAL_DIALYTIKA):
-            if dial not in marks:
-                continue
-            for acc in ACCENTS:
-                if acc not in marks:
-                    continue
-                v = CAPITAL_ACCENT_OXIA.get(cap, dx) if MARKS[acc] == "oxia" else dx
-                rule([cap, dial], acc, v, [])
+            if dial in marks and dotted:
+                for (n, *more), dx in sorted(own[cap].items()):
+                    if n not in BREATHINGS:
+                        rule([cap, dial], n,
+                             min(dx, own.get(dotted, {}).get((n,), dx)), [])
 
     for br in BREATHINGS:
         if br not in marks:
@@ -1061,20 +1099,409 @@ def _pair_shifts(font, marks, ink):
     for cap, dx in sorted(CAPITAL_PSILI.items()):
         if cap in font and "uni0313" in marks:
             rule([cap], "uni0313", dx, [])
-    for cap, dx in sorted(CAPITAL_ACCENT.items()):
-        if cap not in font:
-            continue
-        for acc in ACCENTS:
-            if acc in marks:
-                v = CAPITAL_ACCENT_OXIA.get(cap, dx) if MARKS[acc] == "oxia" else dx
-                rule([cap], acc, v, [])
-    for cap, dx in sorted(CAPITAL_PERISPOMENI_SOLO.items()):
-        if cap not in font:
-            continue
-        for per in PERISPOMENI:
-            if per in marks:
-                rule([cap], per, dx, [])
+    for cap in sorted(own):
+        for glyphs, dx in sorted(own[cap].items()):
+            if len(glyphs) == 1:
+                rule([cap], glyphs[0], dx, [])
     return out
+
+
+_MARK_ANCHOR_RE = re.compile(
+    r"markClass\s+(\S+)\s+<anchor\s+(-?\d+)\s+(-?\d+)>\s+@GRK_ABOVE;")
+
+
+def _hand_set_marks(fea):
+    """{role: (x, y)} for the marks mark_greek.fea anchors itself.
+
+    Those anchors are not the marks' ink centres, so where a mark lands on a
+    hand-set capital cannot be worked out from the outlines alone.
+    """
+    roles = {c: r for r, c in SHIFT_CLASSES.items()}
+    roles.update({"@GRK_OXIA": "oxia", "@GRK_VARIA": "varia",
+                  "@GRK_PERISP": "perispomeni", "uni0304": "macron"})
+    return {roles[n]: (int(x), int(y))
+            for n, x, y in _MARK_ANCHOR_RE.findall(fea or "") if n in roles}
+
+
+def _dense(font, name, step=8):
+    """The glyph's outline as closely spaced points, for measuring distances."""
+    return _dense_contours(_flatten(font, name), step)
+
+
+def _dense_contours(contours, step=8):
+    out = []
+    for c in contours:
+        for a, b in zip(c, c[1:] + c[:1]):
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / step))
+            out += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
+                    for i in range(n)]
+    return out
+
+
+def _edge(points, side):
+    """Only the outermost points on one side: -1 for the left, 1 for the right.
+
+    Nothing behind them can be the nearest thing to a neighbour on that side, and
+    there are a tenth as many of them.
+    """
+    best = {}
+    for x, y in points:
+        k = round(y / 5)
+        if k not in best or (x - best[k][0]) * side > 0:
+            best[k] = (x, y)
+    return list(best.values())
+
+
+def _apart(left, right, gap):
+    """How far to move `right` so no part of it is within `gap` of `left`.
+
+    Real distance in every direction, not the horizontal one: a mark's nearest
+    point to a letter is as often diagonal, over a serif or down to an arm.
+    None if the two are at such different heights that no distance is needed.
+    Takes edges rather than outlines; see _edge.
+    """
+    worst = None
+    for rx, ry in right:
+        for lx, ly in left:
+            dy = ry - ly
+            if -gap < dy < gap:
+                need = lx - rx + math.sqrt(gap * gap - dy * dy)
+                if worst is None or need > worst:
+                    worst = need
+    return worst
+
+
+def _moved(points, x, y):
+    return [(a + x, b + y) for a, b in points]
+
+
+def _cluster(font, glyphs, ink):
+    """The outline of a mark and whatever is attached to it, as the mkmk rules in
+    generate() put them together, in the first mark's own coordinates."""
+    out = _dense(font, glyphs[0])
+    if len(glyphs) > 1:
+        b, a = ink[glyphs[0]], ink[glyphs[1]]
+        if glyphs[1] in PERISPOMENI:
+            lean, gap = _over_breathing(font, glyphs[0]) or (0, GAP_OVER_BREATHING)
+            x, y = _cx(b) + lean, b[3] + gap
+        else:
+            x = (_cx(b) + (b[2] - b[0]) / 2 + GAP_IN_CLUSTER[MARKS[glyphs[1]]]
+                 + (a[2] - a[0]) / 2)
+            y = (b[1] + b[3]) / 2 - (a[3] - a[1]) / 2
+        out += _moved(_dense(font, glyphs[1]), x - _cx(a), y - a[1])
+    return out
+
+
+# What can hang off the left of a capital, by role. Longest first, which is the
+# order the rules have to be tested in.
+ALONE = (("oxia",), ("varia",), ("perispomeni",))
+BREATHED = tuple((b, a) for b in ("psili", "dasia")
+                 for a in ("oxia", "varia", "perispomeni")) \
+    + (("psili",), ("dasia",))
+
+
+def _drawn(marks):
+    """{role: glyph} for the drawing each mark is wearing by the time GPOS runs.
+
+    The Greek one where the face has it: ccmp swaps it in on every capital that
+    has anchors.
+    """
+    return {marks[n]: n for n in sorted(marks, key=len)}
+
+
+def _left_hung(font, fea, marks):
+    """{capital: {mark glyph: (x, y)}}: how far each mark is moved by its anchors.
+    """
+    hand = _hand_set_anchors(fea)
+    anchors = _hand_set_marks(fea)
+    cps = _codepoints(font)
+    names = {n: cp for cp, n in cps.items()}
+    out = {}
+    for name, (x, y) in hand["above"].items():
+        if name in names and chr(names[name]).isupper():
+            out[name] = {n: (x - anchors[role][0], y - anchors[role][1])
+                         for n, role in marks.items() if role in anchors}
+    for name, bare in _composed_names(font):
+        # Only what can still be followed by another mark. A capital with a
+        # breathing or an accent folded in was composed as far as it goes.
+        folded = ord(unicodedata.normalize("NFD", chr(names[name]))[1])
+        if folded not in (0x0308, 0x0345) or bare not in hand["above"]:
+            continue
+        shift = _letter_shift(font, name, bare)
+        if shift is not None:
+            out[name] = {n: (x + shift[0], y + shift[1])
+                         for n, (x, y) in out[bare].items()}
+    return out
+
+
+def _beside_own(font, fea):
+    """{capital: {cluster of glyphs: dx}}: the move that sets each one beside it.
+
+    Rounded to fives, away from the letter, because every distinct figure is
+    another glyph in the font.
+    """
+    marks, ink = _mark_ink(font)
+    drawn = _drawn(marks)
+    shapes = {}
+    for roles in BREATHED + ALONE:
+        if all(role in drawn for role in roles):
+            glyphs = tuple(drawn[role] for role in roles)
+            shapes[glyphs] = _edge(_cluster(font, glyphs, ink), 1), roles in ALONE
+    out = {}
+    for base, placed in _left_hung(font, fea, marks).items():
+        letter = _edge(_dense(font, base), -1)
+        for glyphs, (points, alone) in shapes.items():
+            if glyphs[0] not in placed or not (
+                    alone or LETTER_OF.get(base, base) == "Upsilon"):
+                continue
+            need = _apart(_moved(points, *placed[glyphs[0]]), letter, GAP_TO_OWN)
+            if need is not None:
+                out.setdefault(base, {})[glyphs] = -5 * math.ceil(need / 5)
+    return out
+
+
+def _capital_kerning(font):
+    """{(left, right): units} between the capitals, as the .sfd kerns them.
+
+    The marks are not part of a kerning pair and do not stop one applying, so a
+    capital is pulled back under the letter before it by the same amount whether
+    or not there is a mark standing in between. That has to be given back.
+    """
+    wanted = set(_capitals(font))
+    out = {}
+
+    def walk(statements, seen):
+        for s in statements:
+            if isinstance(s, ast.LookupBlock):
+                walk(s.statements, {})
+            elif isinstance(s, ast.PairPosStatement) and s.valuerecord1:
+                value = s.valuerecord1.xAdvance or 0
+                left = wanted.intersection(s.glyphs1.glyphSet())
+                right = wanted.intersection(s.glyphs2.glyphSet())
+                for a in left:
+                    for b in right:
+                        # The first pair to match is the one that is used.
+                        if (a, b) not in seen:
+                            seen[a, b] = value
+                            out[a, b] = out.get((a, b), 0) + value
+            elif isinstance(s, ast.FeatureBlock):
+                walk(s.statements, seen)
+
+    tree = Parser(io.StringIO(font.features.text), glyphNames=font.keys()).parse()
+    walk(tree.statements, {})
+    return out
+
+
+def _capitals(font):
+    """{glyph: (bare letter, the marks Unicode says are built into it)}."""
+    cps = _codepoints(font)
+    out = {}
+    for cp, name in cps.items():
+        d = unicodedata.normalize("NFD", chr(cp))
+        if (any(lo <= cp <= hi for lo, hi in GREEK_BLOCKS)
+                and 0x0391 <= ord(d[0]) <= 0x03A9 and ord(d[0]) in cps):
+            out[name] = cps[ord(d[0])], frozenset(map(ord, d[1:]))
+    return out
+
+
+# Marks that stand to the left of a capital when they are built into it.
+LEFT_BUILT_IN = frozenset((0x0300, 0x0301, 0x0313, 0x0314, 0x0342))
+
+
+def _built_in_marks(font, name):
+    """The marks drawn into a capital, without the capital.
+
+    The letter is the biggest contour, as in _letter_body. Whatever is inside it
+    is a counter, and an adscript iota is down beside its foot.
+    """
+    cs = [(_box(c), c) for c in _flatten(font, name)]
+    box, body = max(cs, key=lambda bc: (bc[0][2] - bc[0][0]) * (bc[0][3] - bc[0][1]))
+    out = []
+    for b, c in cs:
+        x, y = _cx(b), (b[1] + b[3]) / 2
+        inside = False
+        for (x0, y0), (x1, y1) in zip(body, body[1:] + body[:1]):
+            if (y0 <= y) != (y1 <= y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                inside = not inside
+        if c is not body and not inside and y > (box[1] + box[3]) / 2 \
+                and x < _cx(box):
+            out.append(c)
+    return _dense_contours(out)
+
+
+def _pair_table(table):
+    """Class kerning for {(left, right): units}, zeros left out.
+
+    Glyphs that kern alike share a class, on both sides, which is what keeps a
+    table of every capital against every capital small.
+    """
+    def classes(side):
+        alike = {}
+        for name in sorted({pair[side] for pair in table}):
+            line = tuple(sorted((pair[1 - side], v) for pair, v in table.items()
+                                if pair[side] == name and v))
+            if line:
+                alike.setdefault(line, []).append(name)
+        return alike
+
+    left, right = classes(0), classes(1)
+    return ["    pos [%s] [%s] %d;" % (" ".join(a), " ".join(b), table[a[0], b[0]])
+            for a in left.values() for b in right.values()
+            if table.get((a[0], b[0]))]
+
+
+def _capital_room(font, hung, pairs, marks, ink):
+    """Room in front of each capital for the marks on its left.
+
+    A left-hung mark does not fit beside a Greek capital. The face's own
+    precomposed forms do not squeeze it in, they move the letter out of its way:
+    the Iota in U+1F38 sits at x 103..374 where a plain one sits at 13..284, in
+    an advance 86 units wider. GPOS can do the same thing. Shift the capital
+    right and widen its advance by as much, and the space opens in front of it.
+    The marks travel with the letter, so how far they stand from it is settled
+    separately, in _pair_shifts.
+
+    How much depends on the letter in front, so this is kerning by another name.
+    Tau needs the whole width of a perispomeni kept clear of its arm, while alpha
+    slopes away from it and can have the mark tucked in over its shoulder; one
+    figure for both left a hole after every alpha. Each pair is opened just far
+    enough to leave GAP_TO_PREVIOUS, and never closer than the two letters would
+    stand with no mark between them.
+
+    The capitals with a mark built in need the same thing and get it here too.
+    Their own sidebearing was drawn for the start of a word and lets the accent
+    of U+0389 touch a tau.
+
+    Where the letter in front is not a capital, there is nothing to measure. A
+    breathing is brought back to where this face's own U+1F38 starts, and a mark
+    alone far enough to clear any capital.
+
+    Said in two steps, because saying it in one takes a rule for every pair under
+    every cluster and overflows the lookup. The general room is given to the
+    capital itself, whatever is in front. Then one rule per cluster hands the pair
+    of letters to a small kerning table, which corrects that for the letter in
+    front by changing its advance.
+
+    Returns (general rules, [(table name, rules)], rules that choose a table,
+    kerning for the built-in capitals). Rules are in the order they have to be
+    tested, longest cluster first, because the first match wins.
+    """
+    ref = _bbox(font, CAPITAL_ROOM_REF) if CAPITAL_ROOM_REF in font else None
+    cps = _codepoints(font)
+    drawn = _drawn(marks)
+    kerning = _capital_kerning(font)
+
+    # {outline to measure: the capitals it stands for}. A breathing or an accent
+    # is on the far side of its letter from here, so those share the bare one.
+    # A bar or a dialytika is overhead, where the next letter's mark can meet it.
+    before = {}
+    for name, (bare, folded) in sorted(_capitals(font).items()):
+        if 0x0345 not in folded:
+            own = name if folded and not folded & LEFT_BUILT_IN else bare
+            before.setdefault(own, []).append(name)
+    edges = {n: _edge(_moved(_dense(font, n), -font[n].width, 0), 1) for n in before}
+    general = [cps[cp] for cp in CAPITALS_BEFORE if cp in cps]
+
+    def moved(back, mark, ahead):
+        """The sideways shift the pair substitution gives this mark here."""
+        for b, m, dx, a in pairs:
+            if m == mark and b in ((), back) and a in ((), ahead):
+                return dx
+        return 0
+
+    known = {}
+
+    def starts(key, points):
+        """{capital: where these points have to be put to stay clear of it}."""
+        if key not in known:
+            known[key] = {n: _apart(edge, points, GAP_TO_PREVIOUS)
+                          for n, edge in edges.items()}
+        return known[key]
+
+    rows, tables, chosen = [], [], []
+
+    def room(base, need, x):
+        """{capital in front: room `base` needs after it, to the nearest ten}.
+
+        `x` is where the mark is without any.
+        """
+        out = {}
+        for outline, names in before.items():
+            for name in names:
+                short = 0
+                if need[outline] is not None:
+                    short = need[outline] - x - kerning.get((name, base), 0)
+                out[name] = max(0, 10 * math.ceil(short / 10))
+        return out
+
+    def spelled(role):
+        return SHIFT_CLASSES.get(role, drawn[role])
+
+    dots = [n for n in ("uni0308", CAPITAL_DIALYTIKA) if n in marks]
+    shapes = {}
+    for roles in BREATHED + ALONE:
+        if all(role in drawn for role in roles):
+            shapes[roles] = _edge(_cluster(font, [drawn[role] for role in roles],
+                                           ink), -1)
+
+    # A mark after a dialytika is in the same place as one without: the dots sit
+    # over the letter and take none of the space beside it.
+    contexts = ((dots, ALONE),) if dots else ()
+    for context, clusters in contexts + (((), BREATHED + ALONE),):
+        for roles in clusters:
+            if roles not in shapes:
+                continue
+            first = drawn[roles[0]]
+            ahead = " " + " ".join((["[%s]" % " ".join(context)] if context else [])
+                                   + [spelled(role) for role in roles])
+            kind = tuple("breathing" if role in ("psili", "dasia") and len(roles) > 1
+                         else "accent" if role in ("oxia", "varia") else role
+                         for role in roles)
+            table = {}
+            for base in sorted(hung):
+                if first not in hung[base]:
+                    continue
+                x, y = hung[base][first]
+                x += moved((base,) + tuple(context[-1:]), first,
+                           tuple(drawn[role] for role in roles[1:]))
+                need = starts((roles, y), _moved(shapes[roles], 0, y))
+                shift, advance = CAPITAL_ROOM.get(kind, {}).get(
+                    LETTER_OF.get(base, base), (0, 0))
+                if roles in ALONE:
+                    most = [need[n] for n in general if need[n] is not None]
+                    other = max(0, round(max(most) - x)) if most else 0
+                else:
+                    edge = x + min(a for a, _ in shapes[roles])
+                    other = max(shift, round(ref[0] - edge)) if ref else shift
+                # Written even when it adds nothing, if a shorter row further
+                # down would otherwise match the same cluster and add its own.
+                if other or len(roles) > 1:
+                    rows.append("    pos %s' <%d 0 %d 0>%s;"
+                                % (base, other, other + advance - shift, ahead))
+                for name, needed in room(base, need, x).items():
+                    table[name, base] = needed - other
+            name = "grkgen_room_" + "_".join((["dialytika"] if context else [])
+                                             + list(roles))
+            tables.append((name, _pair_table(table)))
+            chosen.append("    pos [%s]' lookup %s [%s]'%s;" % (
+                " ".join(sorted({a for a, _ in table})), name,
+                " ".join(sorted({b for _, b in table})), ahead))
+
+    # A macron typed as a mark of its own, which takes a letter's bar overhead.
+    for base in sorted(hung):
+        shift, advance = CAPITAL_ROOM[("macron",)].get(LETTER_OF.get(base, base),
+                                                       (0, 0))
+        if shift and "uni0304" in marks:
+            rows.append("    pos %s' <%d 0 %d 0> uni0304;" % (base, shift, advance))
+
+    built_in = {}
+    for name, (bare, folded) in sorted(_capitals(font).items()):
+        if folded & LEFT_BUILT_IN:
+            points = _edge(_built_in_marks(font, name), -1)
+            if points:
+                for front, needed in room(name, starts(name, points), 0).items():
+                    built_in[front, name] = needed
+    return rows, tables, chosen, _pair_table(built_in)
 
 
 def _mark_ink(font):
@@ -1091,7 +1518,12 @@ def _mark_ink(font):
     return marks, {n: _bbox(font, n) for n in marks}
 
 
-def pair_variants(font):
+def has_marks(font):
+    """Whether this face has Greek marks to place, and so shifted copies too."""
+    return bool(_mark_ink(font)[0])
+
+
+def pair_variants(font, fea):
     """{mark: {dx: variant name}} -- every shifted copy this face needs.
 
     Wanted before the feature file is preprocessed, because the classes that
@@ -1102,7 +1534,7 @@ def pair_variants(font):
     if not marks:
         return {}
     shifts = {}
-    for _, mark, dx, _ in _pair_shifts(font, marks, ink):
+    for _, mark, dx, _ in _pair_shifts(font, marks, ink, fea):
         shifts.setdefault(mark, {}).setdefault(dx, variant_name(mark, dx))
     return shifts
 
@@ -1117,7 +1549,7 @@ SHIFT_CLASSES = {
 }
 
 
-def shift_classes(font):
+def shift_classes(font, shifts):
     """Glyph classes naming each mark together with its shifted copies.
 
     Written ahead of mark_greek.fea rather than after it, which is the whole
@@ -1133,7 +1565,6 @@ def shift_classes(font):
     marks, _ = _mark_ink(font)
     if not marks:
         return ""
-    shifts = pair_variants(font)
     L = ["# " + "-" * 70,
          "# Marks and their shifted copies, from tools/greek_anchors.py.",
          "# " + "-" * 70]
@@ -1150,13 +1581,17 @@ def shift_classes(font):
 
 
 def variant_name(mark, dx):
-    """The glyph name for `mark` drawn `dx` units to the left.
+    """The glyph name for `mark` drawn `dx` units to one side.
 
     Named here rather than in build.py for the same reason CAPITAL_DIALYTIKA is:
     the rules that name the glyph and the code that draws it have to agree, so
-    the string is written once.
+    the string is written once. p is to the left and n to the right.
     """
-    return "%s.p%d" % (mark, -dx)
+    return "%s.%s" % (mark, _side(dx))
+
+
+def _side(dx):
+    return "%s%d" % ("n" if dx > 0 else "p", abs(dx))
 
 
 def generate(font, fea=""):
@@ -1221,8 +1656,10 @@ def generate(font, fea=""):
     # Worked out before the anchors because the variants join their original's
     # mark class. build.py has already drawn them -- it needs the same list
     # earlier still, to write the context classes ahead of mark_greek.fea.
-    pair_rules = _pair_shifts(font, marks, ink)
-    shifts = pair_variants(font)
+    pair_rules = _pair_shifts(font, marks, ink, fea)
+    shifts = {}
+    for _, mark, dx, _ in pair_rules:
+        shifts.setdefault(mark, {}).setdefault(dx, variant_name(mark, dx))
 
     # One class per mark, anchored at its ink centre and ink bottom, so a base
     # anchor below reads as "put the bottom centre of the mark here". One class
@@ -1248,6 +1685,7 @@ def generate(font, fea=""):
         return ("    pos base %-10s <anchor %5d %5d> mark %s;"
                 % (base, round(x), round(bottom), cls[mark]))
 
+    L_mark = len(L)
     L += ["", "feature mark {", "  lookup grkgen_above {"]
     for base, letter in BARRED.items():
         if base not in font or letter not in font:
@@ -1265,14 +1703,19 @@ def generate(font, fea=""):
         L += ["", "  lookup grkgen_capdial {"] + caps_dial + ["  } grkgen_capdial;"]
 
     # Capitals that normalisation composed before the second mark arrived.
-    composed = _composed_capitals(font, hand, marks, ink, cls)
+    composed = _composed_capitals(font, hand, _hand_set_marks(fea), marks, ink, cls)
     if composed:
         L += ["", "  lookup grkgen_composed {"] + composed + ["  } grkgen_composed;"]
 
+    # The room a capital makes for the marks on its left.
+    room, tables, chosen, built_in = _capital_room(
+        font, _left_hung(font, fea, marks), pair_rules, marks, ink)
+    if room:
+        L += ["", "  lookup grkgen_caps_room {"] + room + ["  } grkgen_caps_room;"]
     # The adscript iota, and the room the capital has to make for it.
     #
     # The room is a contextual adjustment on the BASE, which is the construct
-    # grk_caps_room already relies on and the one luaotfload honours; the same
+    # grkgen_caps_room already relies on and the one luaotfload honours; the same
     # thing said on a mark is silently dropped. See _pair_shifts.
     #
     # Written per depth because the marks between the letter and the iota vary,
@@ -1302,7 +1745,21 @@ def generate(font, fea=""):
 
     # The rules that centre a breathing-and-accent cluster are no longer GPOS;
     # they are emitted as substitutions further down. See _pair_shifts.
+    if chosen:
+        L += ["", "  lookup grkgen_caps_pairs {"] + chosen + ["  } grkgen_caps_pairs;"]
     L.append("} mark;")
+
+    # The tables those rules choose between, which have to be declared first, and
+    # the kerning for the capitals with a mark built in. That one is kerning in
+    # every sense, so it goes where turning kerning off will find it.
+    declared = []
+    for name, rules in tables:
+        declared += ["", "lookup %s {" % name] + rules + ["} %s;" % name]
+    L[L_mark:L_mark] = declared
+    if built_in:
+        L += ["", "feature kern {", "  lookup grkgen_built_in_room {",
+              "    lookupflag IgnoreMarks;"] + built_in \
+             + ["  } grkgen_built_in_room;", "} kern;"]
 
     # --- mark to mark ------------------------------------------------------
     L += ["", "feature mkmk {", "  lookup grkgen_mkmk {"]
@@ -1371,11 +1828,11 @@ def generate(font, fea=""):
     for dx in sorted({d for _, _, d, _ in pair_rules}):
         body = ["    sub %-16s by %s;" % (m, shifts[m][dx])
                 for m in sorted(shifts) if dx in shifts[m]]
-        name = "grkgen_shift_%d" % -dx
+        name = "grkgen_shift_%s" % _side(dx)
         L += ["", "lookup %s {" % name] + body + ["} %s;" % name]
 
     def pair_sub(back, mark, dx, ahead):
-        ctx = " ".join(list(back) + ["%s'" % mark, "lookup grkgen_shift_%d" % -dx]
+        ctx = " ".join(list(back) + ["%s'" % mark, "lookup grkgen_shift_%s" % _side(dx)]
                        + list(ahead))
         return "    sub %s;" % ctx
 

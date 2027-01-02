@@ -30,6 +30,33 @@
 ΠΡΑ͂ΓΜΑ	# PRAGMA
 Ᾱ̔̀Σ	# HAS
 
+## a perispomeni inside a word, against the letter before it
+ΤΗ͂Σ	# TES
+ΤΩ͂Ν	# TON
+ΓΗ͂	# GE
+ΤΑΥ͂ΤΑ	# TAUTA
+ΨΥΧΗ͂Σ	# PSYCHES
+ΗΡΑΚΛΗ͂Σ	# HERAKLES
+ΔΡΑ͂ΜΑ	# DRAMA
+ΤΡΙΤΑ͂Σ	# TRITAS
+ΤΗ͂Ι	# TEI
+ΤΩ͂Ι	# TOI
+ΝΙ͂ΚΟΣ	# NIKOS
+
+## a breathing on the second half of a diphthong
+ΟΥ̓	# OU
+ΑΥ̓ΤΟΣ	# AUTOS
+ΕΥ̓	# EU
+ΟΥ̓͂Ν	# OUN
+ΤΟΥ̓́ΝΟΜΑ	# TOUNOMA
+ΟὙΤΟΣ	# HOUTOS
+ΥἹΟΣ	# HUIOS
+
+## a capital with its mark built in, after a wide letter
+ΤΉΝ	# TEN
+ΤΌΝ	# TON
+ΚΑΊ	# KAI
+
 ## capitals in mixed case, marks off the shoulder
 Ῑ̓́ταλίᾱ	# Italia
 Ᾱ̓ρετή	# Arete
