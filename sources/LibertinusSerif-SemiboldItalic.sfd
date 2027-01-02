@@ -22768,7 +22768,7 @@ EndChar
 
 StartChar: Epsilontonos
 Encoding: 904 904 725
-Width: 675
+Width: 678
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -22779,7 +22779,7 @@ EndChar
 
 StartChar: Etatonos
 Encoding: 905 905 726
-Width: 826
+Width: 912
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -22790,7 +22790,7 @@ EndChar
 
 StartChar: Iotatonos
 Encoding: 906 906 727
-Width: 375
+Width: 399
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -22812,7 +22812,7 @@ EndChar
 
 StartChar: Upsilontonos
 Encoding: 910 910 729
-Width: 748
+Width: 742
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -22823,7 +22823,7 @@ EndChar
 
 StartChar: Omegatonos
 Encoding: 911 911 730
-Width: 729
+Width: 739
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -23300,7 +23300,7 @@ EndChar
 
 StartChar: Rho
 Encoding: 929 929 748
-Width: 637
+Width: 522
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34154,7 +34154,7 @@ EndChar
 
 StartChar: uni1F18
 Encoding: 7960 7960 1230
-Width: 710
+Width: 649
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34165,7 +34165,7 @@ EndChar
 
 StartChar: uni1F19
 Encoding: 7961 7961 1231
-Width: 675
+Width: 615
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34176,7 +34176,7 @@ EndChar
 
 StartChar: uni1F1A
 Encoding: 7962 7962 1232
-Width: 787
+Width: 726
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34187,7 +34187,7 @@ EndChar
 
 StartChar: uni1F1B
 Encoding: 7963 7963 1233
-Width: 797
+Width: 737
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34198,7 +34198,7 @@ EndChar
 
 StartChar: uni1F1C
 Encoding: 7964 7964 1234
-Width: 782
+Width: 721
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34209,7 +34209,7 @@ EndChar
 
 StartChar: uni1F1D
 Encoding: 7965 7965 1235
-Width: 796
+Width: 735
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34308,7 +34308,7 @@ EndChar
 
 StartChar: uni1F28
 Encoding: 7976 7976 1244
-Width: 836
+Width: 904
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34319,7 +34319,7 @@ EndChar
 
 StartChar: uni1F29
 Encoding: 7977 7977 1245
-Width: 833
+Width: 902
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34330,7 +34330,7 @@ EndChar
 
 StartChar: uni1F2A
 Encoding: 7978 7978 1246
-Width: 980
+Width: 1049
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34341,7 +34341,7 @@ EndChar
 
 StartChar: uni1F2B
 Encoding: 7979 7979 1247
-Width: 998
+Width: 1066
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34352,7 +34352,7 @@ EndChar
 
 StartChar: uni1F2C
 Encoding: 7980 7980 1248
-Width: 982
+Width: 1050
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34363,7 +34363,7 @@ EndChar
 
 StartChar: uni1F2D
 Encoding: 7981 7981 1249
-Width: 994
+Width: 1062
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34374,7 +34374,7 @@ EndChar
 
 StartChar: uni1F2E
 Encoding: 7982 7982 1250
-Width: 961
+Width: 1030
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34385,7 +34385,7 @@ EndChar
 
 StartChar: uni1F2F
 Encoding: 7983 7983 1251
-Width: 980
+Width: 1048
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34484,7 +34484,7 @@ EndChar
 
 StartChar: uni1F38
 Encoding: 7992 7992 1260
-Width: 408
+Width: 402
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34506,7 +34506,7 @@ EndChar
 
 StartChar: uni1F3A
 Encoding: 7994 7994 1262
-Width: 524
+Width: 546
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34517,7 +34517,7 @@ EndChar
 
 StartChar: uni1F3B
 Encoding: 7995 7995 1263
-Width: 513
+Width: 534
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34528,7 +34528,7 @@ EndChar
 
 StartChar: uni1F3C
 Encoding: 7996 7996 1264
-Width: 517
+Width: 538
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34539,7 +34539,7 @@ EndChar
 
 StartChar: uni1F3D
 Encoding: 7997 7997 1265
-Width: 517
+Width: 538
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34550,7 +34550,7 @@ EndChar
 
 StartChar: uni1F3E
 Encoding: 7998 7998 1266
-Width: 490
+Width: 511
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -34561,7 +34561,7 @@ EndChar
 
 StartChar: uni1F3F
 Encoding: 7999 7999 1267
-Width: 504
+Width: 525
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34792,7 +34792,7 @@ EndChar
 
 StartChar: uni1F59
 Encoding: 8025 8025 1288
-Width: 789
+Width: 780
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34803,7 +34803,7 @@ EndChar
 
 StartChar: uni1F5B
 Encoding: 8027 8027 1289
-Width: 954
+Width: 946
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34814,7 +34814,7 @@ EndChar
 
 StartChar: uni1F5D
 Encoding: 8029 8029 1290
-Width: 955
+Width: 947
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -34825,7 +34825,7 @@ EndChar
 
 StartChar: uni1F5F
 Encoding: 8031 8031 1291
-Width: 886
+Width: 878
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -35966,7 +35966,7 @@ EndChar
 
 StartChar: uni1FC8
 Encoding: 8136 8136 1392
-Width: 729
+Width: 668
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -35977,7 +35977,7 @@ EndChar
 
 StartChar: uni1FC9
 Encoding: 8137 8137 1393
-Width: 701
+Width: 640
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -35988,7 +35988,7 @@ EndChar
 
 StartChar: uni1FCA
 Encoding: 8138 8138 1394
-Width: 849
+Width: 917
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -35999,7 +35999,7 @@ EndChar
 
 StartChar: uni1FCB
 Encoding: 8139 8139 1395
-Width: 841
+Width: 909
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -36172,7 +36172,7 @@ EndChar
 
 StartChar: uni1FDA
 Encoding: 8154 8154 1408
-Width: 338
+Width: 370
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -36183,7 +36183,7 @@ EndChar
 
 StartChar: uni1FDB
 Encoding: 8155 8155 1409
-Width: 385
+Width: 387
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -36400,7 +36400,7 @@ EndChar
 
 StartChar: uni1FEA
 Encoding: 8170 8170 1423
-Width: 767
+Width: 758
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
@@ -36411,7 +36411,7 @@ EndChar
 
 StartChar: uni1FEB
 Encoding: 8171 8171 1424
-Width: 795
+Width: 787
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -36421,7 +36421,7 @@ EndChar
 
 StartChar: uni1FEC
 Encoding: 8172 8172 1425
-Width: 638
+Width: 601
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -36543,7 +36543,7 @@ EndChar
 
 StartChar: uni1FF9
 Encoding: 8185 8185 1435
-Width: 734
+Width: 768
 GlyphClass: 2
 Flags: MW
 LayerCount: 2
@@ -36554,7 +36554,7 @@ EndChar
 
 StartChar: uni1FFA
 Encoding: 8186 8186 1436
-Width: 717
+Width: 814
 GlyphClass: 3
 Flags: MW
 LayerCount: 2
