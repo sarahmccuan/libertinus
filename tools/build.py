@@ -100,7 +100,6 @@ class Font:
             self._make_greek_marks()
             self._make_ypogegrammeni()
             self._make_spacing_ypogegrammeni()
-            self._make_shifted_marks()
 
         if features:
             preprocessor = Preprocessor()
@@ -119,19 +118,19 @@ class Font:
                 if name in font:
                     preprocessor.define(
                         "HAS_%s" % name.replace(".", "_").upper())
-            # mark_greek.fea matches a breathing and an accent as context, and
-            # after the pair substitution the glyph in that position is a
-            # shifted variant. A glyph class cannot be extended once defined, so
-            # the classes naming those variants have to be in hand before that
-            # file is read rather than appended with the rest of the generated
-            # anchors below.
-            classes = greek_anchors.shift_classes(font)
-            if classes:
+            if greek_anchors.has_marks(font):
                 preprocessor.define("HAS_PAIR_SHIFTS")
             with open(features) as f:
                 preprocessor.parse(f)
             pre = StringIO()
             preprocessor.write(pre)
+            # How far a mark moves is measured from the capital anchors in that
+            # text, so the shifted copies can only be drawn once it is in hand.
+            # The classes naming them go in front of it: mark_greek.fea uses
+            # them, and a glyph class cannot be extended once defined.
+            shifts = greek_anchors.pair_variants(font, pre.getvalue())
+            self._make_shifted_marks(shifts)
+            classes = greek_anchors.shift_classes(font, shifts)
             feafile = StringIO()
             feafile.write(classes)
             feafile.write(pre.getvalue())
@@ -262,7 +261,7 @@ class Font:
             glyph.lib[CATEGORIES_KEY] = "mark"
             font[ADSCRIPT_SOURCE].draw(glyph.getPen())
 
-    def _make_shifted_marks(self):
+    def _make_shifted_marks(self, shifts):
         """A copy of each mark that has to move sideways in some context.
 
         Centring a breathing-and-accent cluster means moving one mark sideways
@@ -279,7 +278,7 @@ class Font:
         measured in this glyph's space. See variant_name().
         """
         font = self._font
-        for source, by_dx in greek_anchors.pair_variants(font).items():
+        for source, by_dx in shifts.items():
             if source not in font:
                 continue
             for dx, name in by_dx.items():

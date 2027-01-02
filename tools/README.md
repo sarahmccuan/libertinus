@@ -8,13 +8,15 @@ Greek is generated in two halves. greek_cluster.py writes the GSUB: it takes
 every precomposed Greek letter apart, sorts the marks into canonical order and
 puts them back together, so a cluster renders the same however it was typed.
 greek_anchors.py writes the GPOS, deriving each face's mark anchors from its own
-outlines. The judgement calls -- where a mark goes on a capital, how much room to
-make for it -- stay in sources/features/mark_greek.fea.
+outlines, and the room each capital has to make for the marks on its left. The
+judgement call of where a mark goes on a capital stays in
+sources/features/mark_greek.fea.
 
-proof.py and proof_matrix.py draw proofs, check_overlap.py finds collisions, and
-check_clusters.py shapes every ordering of every letter-and-mark set and reports
-the ones that disagree. Run that last one before and after touching either
-generator:
+proof.py and proof_matrix.py draw proofs, proof_review.py makes a page of every
+Greek letter with its marks, and every pair, for checking them by eye,
+check_overlap.py finds collisions, and check_clusters.py shapes every ordering of
+every letter-and-mark set and reports the ones that disagree. Run that last one
+before and after touching either generator:
 
     python tools/check_clusters.py --dump build/check/before.json
     ...
