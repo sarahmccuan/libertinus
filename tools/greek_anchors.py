@@ -210,12 +210,8 @@ LETTER_OF = {
 # moved the letter over until the breathing sat where it should.
 CAPITAL_ROOM_REF = "uni1F38"
 
-# The capitals that can come before one, by codepoint: alpha to omega, less psi.
-# Sans Bold ships Psi with Sans Regular's advance, so its ink runs 58 units out
-# of its own space, and measuring against it would loosen every accented capital
-# in the face to make up for one wrong sidebearing. Only the general case reads
-# this: a mark known to follow psi is measured against psi.
-CAPITALS_BEFORE = [cp for cp in range(0x0391, 0x03AA) if cp not in (0x03A2, 0x03A8)]
+# The capitals that can come before one, by codepoint: alpha to omega.
+CAPITALS_BEFORE = [cp for cp in range(0x0391, 0x03AA) if cp != 0x03A2]
 
 # Precomposed dialytika stacks, to read that convention off the face itself.
 DIALYTIKA_REFS = {"oxia": "uni1FD3", "varia": "uni1FD2", "perispomeni": "uni1FD7"}
